@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: quizzy
+      POSTGRES_PASSWORD: quizzy
+      POSTGRES_DB: quizzy
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quizzy -d quizzy"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  back:
+    image: ${CI_REGISTRY_IMAGE}/back:${CI_COMMIT_SHA}
+    environment:
+      PORT: 3000
+      JWT_SECRET: ${JWT_SECRET}
+      VOTE_QUESTION: ${VOTE_QUESTION}
+      QR1_LABEL: ${QR1_LABEL}
+      QR2_LABEL: ${QR2_LABEL}
+      QR3_LABEL: ${QR3_LABEL}
+      QR_STORAGE_PATH: /var/lib/quizzy/qrcodes
+      DB_URL: postgresql://quizzy:quizzy@db:5432/quizzy
+      VOTE_DURATION_HOURS: ${VOTE_DURATION_HOURS:-24}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}
+    volumes:
+      - quizzy_qr:/var/lib/quizzy
+    depends_on:
+      db:
+        condition: service_healthy
+
+  front:
+    image: ${CI_REGISTRY_IMAGE}/front:${CI_COMMIT_SHA}
+    environment:
+      PORT: 8080
+      BACKEND_URL: ${BACKEND_URL}
+    depends_on:
+      - back
+    ports:
+      - "8080:8080"
+
+volumes:
+  db_data:
+  quizzy_qr:
