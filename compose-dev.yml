@@ -1,0 +1,52 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: quizzy
+      POSTGRES_PASSWORD: quizzy
+      POSTGRES_DB: quizzy
+    volumes:
+      - ./db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quizzy -d quizzy"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  back:
+    build:
+      context: ./back
+      dockerfile: Dockerfile
+    env_file:
+      - ./back/.env.sample
+    environment:
+      DB_URL: postgresql://quizzy:quizzy@db:5432/quizzy
+      PORT: 3000
+      PUBLIC_BASE_URL: http://localhost:8080
+    volumes:
+      - ./back:/app
+      - quizzy_qr:/var/lib/quizzy
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+
+  front:
+    build:
+      context: ./front
+      dockerfile: Dockerfile
+    env_file:
+      - ./front/.env.sample
+    environment:
+      PORT: 8080
+      BACKEND_URL: http://localhost:3000
+    volumes:
+      - ./front:/app
+    depends_on:
+      - back
+    ports:
+      - "8080:8080"
+
+volumes:
+  quizzy_qr:

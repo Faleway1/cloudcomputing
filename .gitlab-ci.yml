@@ -1,0 +1,55 @@
+stages:
+  - lint
+  - audit
+  - build
+
+default:
+  image: node:20
+
+lint:back:
+  stage: lint
+  script:
+    - cd back
+    - npm ci
+    - npm run lint
+
+lint:front:
+  stage: lint
+  script:
+    - cd front
+    - npm ci
+    - npm run lint
+
+audit:back:
+  stage: audit
+  script:
+    - cd back
+    - npm ci
+    - npm audit --audit-level=high
+
+audit:front:
+  stage: audit
+  script:
+    - cd front
+    - npm ci
+    - npm audit --audit-level=high
+
+build:back:
+  stage: build
+  image: docker:27
+  services:
+    - docker:27-dind
+  script:
+    - docker build -f back/Dockerfile-prod -t "$CI_REGISTRY_IMAGE/back:$CI_COMMIT_SHA" back
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker push "$CI_REGISTRY_IMAGE/back:$CI_COMMIT_SHA"
+
+build:front:
+  stage: build
+  image: docker:27
+  services:
+    - docker:27-dind
+  script:
+    - docker build -f front/Dockerfile-prod -t "$CI_REGISTRY_IMAGE/front:$CI_COMMIT_SHA" front
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker push "$CI_REGISTRY_IMAGE/front:$CI_COMMIT_SHA"
