@@ -1,14 +1,21 @@
-# Quizzy
+users = User.all
+users.each do |user|
+  user.orders.count
+end
 
-SPA de sondage/vote par QR codes.
+users = User.includes(:orders)
+users.each do |user|
+  user.orders.size
+end
 
-## Lancer en développement
-```bash
-docker compose -f compose-dev.yml up --build
-```
+total = orders.map(&:price).sum
 
-## Variables principales backend
-Voir `back/.env.sample`.
+total = Order.sum(:price)
 
-## Variables front
-Voir `front/.env.sample`.
+def premium?
+  user_formulas.paid.exists? || lifetime_premium?
+end
+
+Rails.cache.fetch("analytics/kpis", expires_in: 15.minutes) do
+  compute_kpis
+end
